@@ -27,7 +27,7 @@
 3. **Teammate 3** — Ollama (AI Models)
    - Running local language models, preparing classification and summarization functions
 
-4. **Teammate 4** — SQLite (Database)
+4. **Teammate 4** — PostgreSQL (Database)
    - Database schema design, preparing save and retrieval functions
 
 ---
@@ -59,7 +59,7 @@ AI_Automation_Agent/
     │   ├── __init__.py
     │   ├── pdf_extractor.py   ← Text extraction service (Teammate 1)
     │   ├── ai_service.py      ← AI service (Teammate 3 - Ollama)
-    │   └── db_service.py      ← Database service (Teammate 4 - SQLite)
+    │   └── db_service.py      ← Database service (Teammate 4 - PostgreSQL)
     │
     └── storage/
         ├── inbox/             ← Uploaded files (temporary)
@@ -81,7 +81,7 @@ API_KEY=secret_api_key_123
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=llama3.1:8b
 
-# ===== Database Settings (Teammate 4 - SQLite) =====
+# ===== Database Settings (Teammate 4 - PostgreSQL) =====
 DATABASE_PATH=./app/database/automation.db
 
 # ===== Storage Settings =====
@@ -184,7 +184,7 @@ async def summarize_document_with_ai(text: str) -> dict:
 
 ---
 
-### 🟢 For the SQLite Teammate (Teammate 4):
+### 🟢 For the PostgreSQL Teammate (Teammate 4):
 Please implement the following two functions in `app/services/db_service.py`:
 
 #### Function 1: Save Document Record
