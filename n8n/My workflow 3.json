@@ -1,0 +1,452 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4cebb560-b7ee-4b2a-a23c-9708d540f5bf",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "77a63a26-4ab3-4c22-b346-fa231b9f0c02",
+              "name": "filename",
+              "value": "document.pdf",
+              "type": "string"
+            },
+            {
+              "id": "9caea4fb-0ac5-480b-ac3b-a195dc2ae0f9",
+              "name": "status",
+              "value": "received",
+              "type": "string"
+            },
+            {
+              "id": "4a440105-9146-49c0-bba6-1da6f86083bd",
+              "name": "document_type",
+              "value": "pdf",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "dabcf763-fbfc-4e97-93f6-fce4e768e248",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6e798c0a-07a5-4469-832e-4892ba741fed",
+              "leftValue": "={{ $json.filename}}",
+              "rightValue": "pdf",
+              "operator": {
+                "type": "string",
+                "operation": "endsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "105a80ee-eb1d-4de3-9fa2-8fbd0d8d7c42",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2bad8a80-7459-44b0-a6b5-5023453e64df",
+              "name": "processing_status",
+              "value": "ready_for_processing",
+              "type": "string"
+            },
+            {
+              "id": "033bd592-329f-46fd-b03d-d45c3dfa5d85",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "10e8acf6-6241-4d17-abc6-58c1bde8e6b9",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7b9471fe-7f43-42cb-85c1-7ad5835a7dea",
+              "name": "document_id",
+              "value": "doc_test_001",
+              "type": "string"
+            },
+            {
+              "id": "52561f6d-c6f7-47d2-b06f-87faf14546b0",
+              "name": "document_status",
+              "value": "ready_for_extraction",
+              "type": "string"
+            },
+            {
+              "id": "baa5d2b9-9584-4950-8ebd-186cb8b3683a",
+              "name": "document_type",
+              "value": "pdf",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "86a6116c-a046-40e1-bbc5-3e16847bee23",
+      "name": "prepare document"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "480e6daf-bdc5-4fc1-bd99-e3360113ebfa",
+              "name": "document_id",
+              "value": "={{$json.document_id }}",
+              "type": "string"
+            },
+            {
+              "id": "79a32d83-6150-4839-a7b8-4dcd1b902a95",
+              "name": "extraction_status",
+              "value": "ready",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "8954ebaf-a239-4668-9134-86ebf96add9a",
+      "name": "prepare extraction"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f77d0e54-658d-4b13-a33a-84ef5f28e7f4",
+              "name": "document_id",
+              "value": "={{$json.document_id }}",
+              "type": "string"
+            },
+            {
+              "id": "5050602c-c4ed-40ee-b060-10e818946005",
+              "name": "extraction_status",
+              "value": " ready",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "8d3b446d-6b0b-49d5-9188-836b2f26e729",
+      "name": "prepare extraction1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ba8f571c-b80f-41c9-a9f6-43f7b9eb88cf",
+              "name": "document_id",
+              "value": "={{ $json.document_id }}",
+              "type": "string"
+            },
+            {
+              "id": "90e700bb-8da3-44bd-b8a4-1f2ce71bba8c",
+              "name": "classification_status",
+              "value": "ready",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "263e4306-daa4-4b8c-9811-3898a592ecef",
+      "name": "prepare classification"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3ce74ada-fc35-489d-992d-181fcb7aec15",
+              "name": "document_id",
+              "value": "={{ $json.document_id }}",
+              "type": "string"
+            },
+            {
+              "id": "3e7c42b2-395f-4221-8ea6-a2922cea3fcd",
+              "name": "summary_status",
+              "value": "ready",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        -96
+      ],
+      "id": "6f6c00f1-7b80-4b0e-bef0-594a88a2dd6c",
+      "name": "prepare summary"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0ffdb46b-397a-4b65-8c64-979fba67e512",
+              "name": "document_id",
+              "value": "={{ $json.document_id }}",
+              "type": "string"
+            },
+            {
+              "id": "395c1922-3ca0-4966-88b2-bae41ac0bdde",
+              "name": "storage_status",
+              "value": "ready",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2016,
+        -96
+      ],
+      "id": "13592a84-a062-4c28-93e6-ad1d4a9cdb5f",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "07e27bc1-14a6-4f92-8cff-81fd719852d5",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "df4adf21-0a42-42ce-8d13-16bdfb11fb02",
+              "name": "code",
+              "value": "INVALID_FILE_TYPE",
+              "type": "string"
+            },
+            {
+              "id": "29fc524c-ae87-4a6f-95e8-56b9304a0219",
+              "name": "message",
+              "value": "Invalid file type. Only PDF files are supported",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        96
+      ],
+      "id": "1af9c652-f04a-4fa9-bc03-5e3ff2e71bb6",
+      "name": "Edit Fields3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "prepare document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare document": {
+      "main": [
+        [
+          {
+            "node": "prepare extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare extraction": {
+      "main": [
+        [
+          {
+            "node": "prepare extraction1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare extraction1": {
+      "main": [
+        [
+          {
+            "node": "prepare classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare classification": {
+      "main": [
+        [
+          {
+            "node": "prepare summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare summary": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "82d9b354-b930-4dbf-893d-51ab1d663b03",
+  "meta": {
+    "instanceId": "fedcd69a81289bd82e71ed5308f68a84ed0edadb0c0beb131fd8d4892176c61d"
+  },
+  "nodeGroups": [],
+  "id": "5FBQc1rOjLfLompH",
+  "tags": []
+}
