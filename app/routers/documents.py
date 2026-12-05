@@ -9,7 +9,24 @@ from app.services.pdf_extractor import (
     extract_text_and_stats,
     validate_extracted_text
 )
-
+from app.services.ai_service import (
+    classify_document_with_ai,
+    summarize_document_with_ai,
+    OllamaConnectionError,
+    OllamaTimeoutError,
+    OllamaResponseError,
+)
+from typing import Optional
+from pydantic import BaseModel
+from app.services.report_service import archive_document_file, InvalidCategoryError
+from app.services.db_service import save_document_record
+from app.services.review_service import (
+    evaluate_confidence,
+    assert_ready_for_summarisation,
+    set_status,
+    approve_document,
+    get_document, 
+)
 router = APIRouter() #obj
 
 @router.post("/upload", status_code=status.HTTP_201_CREATED) #reciving the file from request HTTP
@@ -108,49 +125,225 @@ async def extract_text(doc_id: str):
     }
 @router.post("/{doc_id}/classify")
 async def classify_document(doc_id: str):
-   #3rd endpoint:classification categories
-    # استجابة نموذجية مؤقتة لمحاكاة قرار الذكاء الاصطناعي
+    """
+    Classify a document using local Ollama LLM and apply Human-in-the-Loop review gate.
+    """
+    # 1. البحث عن الملف في مجلد inbox
+    matching_files = list(INBOX_DIR.glob(f"doc_{doc_id}_*.pdf")) + list(INBOX_DIR.glob(f"{doc_id}_*.pdf")) + list(INBOX_DIR.glob(f"{doc_id}.pdf"))
+    if not matching_files:
+        raise HTTPException(
+            status_code=404,
+            detail={"error": f"Document '{doc_id}' not found in inbox.", "code": "DOC_NOT_FOUND"}
+        )
+
+    file_path = matching_files[0]
+
+    # 2. استخراج النص للتحقق من قابليته للقراءة
+    extracted = extract_text_and_stats(file_path)
+    if not extracted["is_valid"] or not extracted["full_text"].strip():
+        raise HTTPException(
+            status_code=422,
+            detail={"error": "Document contains insufficient readable text for AI classification.", "code": "UNPROCESSABLE_DOCUMENT"}
+        )
+
+    # 3. إرسال النص إلى نموذج Ollama
+    try:
+        ai_result = await classify_document_with_ai(extracted["full_text"])
+    except OllamaConnectionError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": str(exc), "code": "AI_SERVICE_UNAVAILABLE"}
+        )
+    except OllamaTimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail={"error": str(exc), "code": "AI_TIMEOUT"}
+        )
+    except OllamaResponseError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail={"error": str(exc), "code": "AI_PARSE_ERROR"}
+        )
+
+    # 4. تقييم نسبة الثقة عبر بوابة المراجعة البشرية (Human-in-the-Loop)
+    review_record = evaluate_confidence(
+        doc_id=doc_id,
+        confidence=ai_result["confidence"],
+        category=ai_result["category"],
+        model_used=ai_result["model_used"],
+    )
+
+    # 5. إرجاع الرد النهائي المتوافق مع SHARED_VARIABLES
     return {
-        "document_id": doc_id,
-        "category": "exams",
-        "confidence": 0.95,
-        "model_used": "llama3.1:8b",
-        "status": "classified",
-        "requires_human_review": False
+        "doc_id": doc_id,
+        "category": review_record["category"],
+        "confidence": review_record["confidence"],
+        "requires_human_review": review_record["requires_human_review"],
+        "approved": review_record["approved"],
+        "status": review_record["status"],
+        "model_used": review_record["model_used"],
     }
 @router.post("/{doc_id}/summarize")
 async def summarize_document(doc_id: str):
-   #4th endpoint : summrizing and meta data extraction
-    # استجابة نموذجية مؤقتة لما سيولده الذكاء الاصطناعي لاحقاً for n8n
-    return {
-        "document_id": doc_id,
-        "title": "Introduction to Artificial Intelligence and Machine Learning",
-        "authors": ["Dr. Smith", "Dr. Alan"],
-        "date": "2026-05-12",
-        "keywords": ["AI", "Neural Networks", "FastAPI", "Automation"],
-        "summary": "This document provides a comprehensive overview of AI workflows, document classification pipelines, and local LLM deployment strategies in academic environments.",
-        "status": "summarized"
-    }
-@router.post("/{doc_id}/store")
-async def store_document(doc_id: str, approved: bool = True):
-    
-    #5th endpoint: storage data in database and archive the file in final folder
-    # In the event that the document requires human review and has not been approved
-    if not approved: 
+    """
+    Generate an executive summary and extract metadata using Ollama LLM.
+    Guarded by the Human-in-the-Loop review gate.
+    """
+    # 1. التحقق من جاهزية الوثيقة واجتيازها لبوابة المراجعة
+    try:
+        assert_ready_for_summarisation(doc_id)
+    except (ValueError, KeyError) as exc:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
+            status_code=409,
+            detail={"error": str(exc), "code": "REVIEW_GATE_VIOLATION"}
+        )
+
+    # 2. البحث عن الملف في مجلد inbox
+    matching_files = list(INBOX_DIR.glob(f"doc_{doc_id}_*.pdf")) + list(INBOX_DIR.glob(f"{doc_id}_*.pdf")) + list(INBOX_DIR.glob(f"{doc_id}.pdf"))
+    if not matching_files:
+        raise HTTPException(
+            status_code=404,
+            detail={"error": f"Document '{doc_id}' not found in inbox.", "code": "DOC_NOT_FOUND"}
+        )
+
+    file_path = matching_files[0]
+
+    # 3. استخراج النص
+    extracted = extract_text_and_stats(file_path)
+    if not extracted["is_valid"] or not extracted["full_text"].strip():
+        raise HTTPException(
+            status_code=422,
+            detail={"error": "Document contains insufficient readable text for summarization.", "code": "UNPROCESSABLE_DOCUMENT"}
+        )
+
+    # 4. استدعاء Ollama للتلخيص واستخراج البيانات
+    try:
+        summary_result = await summarize_document_with_ai(extracted["full_text"])
+    except OllamaConnectionError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": str(exc), "code": "AI_SERVICE_UNAVAILABLE"}
+        )
+    except OllamaTimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail={"error": str(exc), "code": "AI_TIMEOUT"}
+        )
+    except OllamaResponseError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail={"error": str(exc), "code": "AI_PARSE_ERROR"}
+        )
+
+    # 5. تحديث حالة الوثيقة إلى ملخصة
+    try:
+        set_status(doc_id, "summarized")
+    except KeyError:
+        pass
+
+    # 6. إرجاع الرد النهائي المتوافق مع SHARED_VARIABLES
+    return {
+        "doc_id": doc_id,
+        "title": summary_result["title"],
+        "authors": summary_result["authors"],
+        "date": summary_result["date"],
+        "keywords": summary_result["keywords"],
+        "summary": summary_result["summary"],
+        "status": "summarized",
+    }
+class DocumentStoreRequest(BaseModel):
+    approved: bool = True
+    category: Optional[str] = None
+    confidence: Optional[float] = None
+    title: Optional[str] = None
+    authors: Optional[list[str]] = None
+    date: Optional[str] = None
+    keywords: Optional[list[str]] = None
+    summary: Optional[str] = None
+@router.post("/{doc_id}/store")
+async def store_document(doc_id: str, payload: DocumentStoreRequest = DocumentStoreRequest()):
+    """
+    Final pipeline stage: Archive PDF file to processed/{category}/ and persist metadata to SQLite.
+    Guarded by the Human-in-the-Loop review gate (requires approved=True).
+    """
+    # 1. التحقق من الموافقة البشرية
+    if not payload.approved:
+        raise HTTPException(
+            status_code=409,
             detail={
-                "error": "Document classification requires human review before storing.",
-                "code": "REVIEW_REQUIRED"
+                "error": f"Document '{doc_id}' requires human approval before it can be stored.",
+                "code": "DOCUMENT_NOT_APPROVED"
             }
         )
 
-    
-    return {
-        "document_id": doc_id,
-        "database_id": 1,
-        "final_path": f"storage/processed/exams/{doc_id}.pdf",
-        "category": "exams",
+    # 2. البحث عن الملف في inbox
+    matching_files = list(INBOX_DIR.glob(f"doc_{doc_id}_*.pdf")) + list(INBOX_DIR.glob(f"{doc_id}_*.pdf")) + list(INBOX_DIR.glob(f"{doc_id}.pdf"))
+    if not matching_files:
+        raise HTTPException(
+            status_code=404,
+            detail={"error": f"Document '{doc_id}' not found in inbox.", "code": "DOC_NOT_FOUND"}
+        )
+
+    file_path = matching_files[0]
+
+    # 3. استخراج الإحصائيات والبصمة الرقمية للملف
+    file_stats = extract_text_and_stats(file_path)
+    file_hash = compute_file_hash(file_path)
+
+    # 4. جلب التصنيف والبيانات (من الطلب أو من الذاكرة المسجلة)
+    tracked_record = get_document(doc_id) or {}
+    category = payload.category or tracked_record.get("category") or "other"
+    confidence = payload.confidence if payload.confidence is not None else tracked_record.get("confidence", 0.0)
+
+    # 5. أرشفة ونقل الملف فيزيائياً إلى storage/processed/{category}/
+    try:
+        final_path = archive_document_file(doc_id=doc_id, current_path=file_path, category=category)
+    except InvalidCategoryError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail={"error": str(exc), "code": "INVALID_CATEGORY"}
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail={"error": f"Failed to archive document: {exc}", "code": "ARCHIVE_FAILED"}
+        )
+
+    # 6. تجهيز السجل الكامل المتوافق مع SHARED_VARIABLES لحفظه في SQLite
+    full_record = {
+        "doc_id": doc_id,
+        "filename": file_path.name,
+        "sha256_hash": file_hash,
+        "pages_count": file_stats["pages_count"],
+        "characters_count": file_stats["characters_count"],
+        "category": category,
+        "confidence": confidence,
+        "title": payload.title or tracked_record.get("title") or "Untitled Document",
+        "authors": payload.authors or tracked_record.get("authors") or [],
+        "date": payload.date or tracked_record.get("date") or "unknown",
+        "keywords": payload.keywords or tracked_record.get("keywords") or [],
+        "summary": payload.summary or tracked_record.get("summary") or "",
         "status": "stored",
-        "message": "Document record saved to database and file archived successfully"
+        "requires_human_review": tracked_record.get("requires_human_review", False),
+        "approved": True,
+        "final_path": str(final_path),
+    }
+
+    # 7. الحفظ في قاعدة بيانات SQLite
+    database_id = save_document_record(full_record)
+
+    # 8. تحديث الحالة في مراجع الوثائق
+    try:
+        set_status(doc_id, "stored")
+    except KeyError:
+        pass
+
+    # 9. إرجاع الرد النهائي المتفق عليه
+    return {
+        "doc_id": doc_id,
+        "database_id": database_id,
+        "status": "stored",
+        "final_path": str(final_path),
+        "approved": True,
+        "message": "Document successfully archived and stored in SQLite database."
     }

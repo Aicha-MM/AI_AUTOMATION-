@@ -43,12 +43,13 @@ def extract_text_and_stats(file_path: Path) -> dict:
     characters_count = len(full_text)
 
     preview = full_text[:250].strip() if characters_count > 0 else ""
-
+    is_valid=validate_extracted_text(full_text)
     return {
         "full_text": full_text,
         "pages_count": pages_count,
         "characters_count": characters_count,
-        "preview": preview
+        "preview": preview,
+        "is_valid":is_valid
     }
 """3rd:validate extract text like check is not only photos"""
 def validate_extracted_text(text: str, min_chars: int = 50) -> bool:

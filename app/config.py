@@ -1,24 +1,47 @@
 import os
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent #path principle of project select directly
+# المسار الرئيسي للمشروع (الجذر)
+BASE_DIR = Path(__file__).resolve().parent.parent
 
-# configuration security:check it automatic
+# إعدادات الحماية والـ API Key
 API_KEY_NAME = "X-API-Key"
-API_KEY = os.getenv("API_KEY", "secret_api_key_123") #"secret_api_key_123" is default value
+API_KEY = os.getenv("API_KEY", "secret_api_key_123")
 
-# path storage files
+# مسارات التخزين
 STORAGE_DIR = BASE_DIR / "app" / "storage"
 INBOX_DIR = STORAGE_DIR / "inbox"
 PROCESSED_DIR = STORAGE_DIR / "processed"
 
-# craete automaticly folder of project if not exist
+# مسار قاعدة البيانات
+DATABASE_DIR = BASE_DIR / "app" / "database"
+DATABASE_PATH = Path(os.getenv("DATABASE_PATH", str(DATABASE_DIR / "automation.db")))
+
+# إنشاء المجلدات تلقائياً إذا لم تكن موجودة
 INBOX_DIR.mkdir(parents=True, exist_ok=True)
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+DATABASE_DIR.mkdir(parents=True, exist_ok=True)
 
-# capacity of file choosing 10MB in begning
+# القيود المفروضة على الملفات
 MAX_FILE_SIZE_MB = 10
 MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024
-
-# allow temporary just .pdf
 ALLOWED_EXTENSIONS = {".pdf"}
+
+# إعدادات نموذج الذكاء الاصطناعي (Ollama)
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.1:8b")
+OLLAMA_TIMEOUT_SECONDS = float(os.getenv("OLLAMA_TIMEOUT", "120"))
+
+# عتبة الثقة لبوابة المراجعة البشرية (Human-in-the-Loop)
+CONFIDENCE_THRESHOLD = 0.70
+
+# التصنيفات السبعة المعتمدة رسمياً (المصدر الوحيد للحقيقة)
+VALID_CATEGORIES = {
+    "educational_material",
+    "exams",
+    "research_paper",
+    "report",
+    "legal_document",
+    "administration",
+    "other",
+}
