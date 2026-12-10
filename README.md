@@ -79,7 +79,7 @@ API_KEY=secret_api_key_123
 
 # ===== AI Model Settings (Teammate 3 - Ollama) =====
 OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=llama3.1:8b
+OLLAMA_MODEL=qwen2.5:3b
 
 # ===== Database Settings (Teammate 4 - PostgreSQL) =====
 DATABASE_PATH=./app/database/automation.db
