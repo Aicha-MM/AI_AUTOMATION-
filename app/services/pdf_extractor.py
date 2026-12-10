@@ -19,37 +19,43 @@ def compute_file_hash(file_path: Path) -> str:
     return hasher.hexdigest()
 """ 2^nd :Deconstructing document pages, extracting text, and calculating the number of pages, characters, and the sample."""
 def extract_text_and_stats(file_path: Path) -> dict:
-    
+
     # 1.Verifying the actual existence of the file on the disk
     if not file_path.exists():
         raise FileNotFoundError(f"File not found at path: {file_path}")
 
     full_text_parts = []
-    
-    # 2. Open the document using the fast 'fitz' engine, with automatic closure guaranteed
+    pages_list = []
 
+    # 2. Open the document using the fast 'fitz' engine, with automatic closure guaranteed
     with fitz.open(file_path) as doc:
         pages_count = len(doc)
-        
+
         # 3. through each page and extract its text.
         for page_index in range(pages_count):
             page = doc[page_index]
             page_text = page.get_text("text")  # extract the text
-            if page_text:
-                full_text_parts.append(page_text.strip())
+            cleaned_page = page_text.strip() if page_text else ""
+            if cleaned_page:
+                full_text_parts.append(cleaned_page)
+            pages_list.append({
+                "page_number": page_index + 1,
+                "text": cleaned_page,
+            })
 
-# 4. Consolidating all page texts into a single, unified text
+    # 4. Consolidating all page texts into a single, unified text
     full_text = "\n\n".join(full_text_parts)
     characters_count = len(full_text)
 
     preview = full_text[:250].strip() if characters_count > 0 else ""
-    is_valid=validate_extracted_text(full_text)
+    is_valid = validate_extracted_text(full_text)
     return {
         "full_text": full_text,
         "pages_count": pages_count,
         "characters_count": characters_count,
         "preview": preview,
-        "is_valid":is_valid
+        "is_valid": is_valid,
+        "pages": pages_list,
     }
 """3rd:validate extract text like check is not only photos"""
 def validate_extracted_text(text: str, min_chars: int = 50) -> bool:
