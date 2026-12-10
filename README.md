@@ -184,7 +184,7 @@ async def summarize_document_with_ai(text: str) -> dict:
 
 ---
 
-### 🟢 For the PostgreSQL Teammate (Teammate 4):
+### 🟢 For the SQLlite Teammate (Teammate 4):
 Please implement the following two functions in `app/services/db_service.py`:
 
 #### Function 1: Save Document Record
